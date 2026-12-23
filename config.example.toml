@@ -1,0 +1,37 @@
+# Settings for photoframe-slideshow.
+# Copy this file to ~/.config/photoframe-slideshow/config.toml and change what you like.
+# The values here are the defaults. Lines you leave out keep their default.
+
+[photos]
+folder = "~/Pictures"       # shown with everything in its subfolders
+minutes = 5                 # how long each photo stays, 0.5 is 30 seconds
+input_folder = ""           # large and iPhone photos put here are prepared for the slideshow
+max_size = 1920             # longest side of prepared photos, in pixels
+quality = 100               # JPG quality of prepared photos
+
+[transitions]
+effects = "none"            # "none", "twelve" or "all"  (only "none" works so far)
+seconds = 2                 # how long a transition takes
+
+[widgets]                   # true shows it, false hides it
+clock = true                # day, date and time
+weekdays = true             # the row of days, with today marked
+photo_date = true           # when the photo was taken
+weather = false             # forecast, needs a place below
+departures = false          # public transport in Budapest, needs a key in .env
+effect_name = false         # name of the last transition
+
+[clock]
+style = "large"             # "large" at the top, or "corner" at the bottom right
+size = 67                   # size of the large clock and the weekdays, in percent
+
+[weather]
+place = ""                  # a town like "Budapest", or "latitude,longitude"
+size = 72                   # percent
+
+[departures]
+radius = 300                # stops up to this many metres away
+size = 100                  # percent
+
+[slideshow]
+reopen_hours = 12           # close and open again after this time

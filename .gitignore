@@ -1,0 +1,12 @@
+# Private: keys, places and personal settings
+.env
+.env.*
+!.env.example
+/config.toml
+
+__pycache__/
+*.pyc
+*.log
+*~
+.idea/
+.vscode/
