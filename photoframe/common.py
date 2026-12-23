@@ -118,6 +118,14 @@ def text(lines, right=False):
     return surface
 
 
+def shuffled(effects, last):
+    """All effects in random order, taken from the end, not starting with the last one again."""
+    order = random.sample(effects, len(effects))
+    if len(order) > 1 and order[-1] == last:
+        order.insert(random.randrange(len(order) - 1), order.pop())
+    return order
+
+
 class Show:
     """Loads photos, changes them at the right time and keeps the widgets up to date.
 
@@ -190,7 +198,7 @@ class Show:
 
     def load(self):
         if self.effects and not self.round:
-            self.round = random.sample(self.effects, len(self.effects))
+            self.round = shuffled(self.effects, self.photo.effect if self.photo else None)
         threading.Thread(target=self.load_next, args=(self.round[-1] if self.round else None,), daemon=True).start()
         return False
 
