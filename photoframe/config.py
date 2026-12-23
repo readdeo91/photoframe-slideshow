@@ -17,13 +17,14 @@ DEFAULTS = {
                 "effect_name": False},
     "clock": {"style": "large", "size": 67},
     "weather": {"place": "", "size": 72},
-    "departures": {"radius": 300, "size": 100},
+    "departures": {"radius": 300, "seconds": 60, "size": 100},
     "slideshow": {"reopen_hours": 12.0},
 }
 CHOICES = {("transitions", "effects"): ("none", "twelve", "all"), ("clock", "style"): ("large", "corner")}
 LOWEST = {("photos", "minutes"): 1 / 30, ("photos", "max_size"): 100, ("photos", "quality"): 1,
           ("transitions", "seconds"): 0.1, ("clock", "size"): 20, ("weather", "size"): 40,
-          ("departures", "radius"): 1, ("departures", "size"): 40, ("slideshow", "reopen_hours"): 0.001}
+          ("departures", "radius"): 1, ("departures", "seconds"): 15, ("departures", "size"): 40,
+          ("slideshow", "reopen_hours"): 0.001}
 
 
 def tell(problem):
@@ -91,13 +92,3 @@ def private(path=PATH):
 
 
 settings, secrets = read(), private()
-
-
-def effects():
-    """The transitions to use, in turn."""
-    chosen = settings["transitions"]["effects"]
-    if chosen != "none":
-        # TODO: "twelve" and "all" need the graphics chip version of the viewer, and the
-        # benchmark of all GL Transitions to decide how each one is drawn
-        tell(f'transitions "{chosen}" are not implemented yet, photos change without one')
-    return []

@@ -8,7 +8,8 @@ import subprocess
 import sys
 import time
 
-CLOSED, PLANNED = 10, 11        # the viewer's exit codes: closed by hand, planned restart
+# The viewer's exit codes: closed by hand, planned restart, graphics chip did not work
+CLOSED, PLANNED, NO_CHIP = 10, 11, 13
 
 
 def main():
@@ -17,13 +18,18 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         sys.exit("photoframe: the slideshow is already running")
+    settings = dict(os.environ)
     while True:
         # In the background: the slideshow finds the new photos while it runs
         importer = subprocess.Popen([sys.executable, "-m", "photoframe.importer"],
                                     env={**os.environ, "PHOTOFRAME_QUIET": "1"})
-        code = subprocess.call([sys.executable, "-m", "photoframe.viewer"])
+        code = subprocess.call([sys.executable, "-m", "photoframe.viewer"], env=settings)
         if code == CLOSED:
             break
+        if code == NO_CHIP or code < 0:         # refused, or stopped by a crash
+            settings["PHOTOFRAME_NO_CHIP"] = "1"
+        elif code == PLANNED:
+            settings.pop("PHOTOFRAME_NO_CHIP", None)    # give it another chance
         if code != PLANNED:
             time.sleep(5)       # no photos yet, or something failed
         importer.wait()

@@ -10,7 +10,7 @@ max_size = 1920             # longest side of prepared photos, in pixels
 quality = 100               # JPG quality of prepared photos
 
 [transitions]
-effects = "none"            # "none", "twelve" or "all"  (only "none" works so far)
+effects = "none"            # "none", "twelve" or "all", see README
 seconds = 2                 # how long a transition takes
 
 [widgets]                   # true shows it, false hides it
@@ -31,6 +31,7 @@ size = 72                   # percent
 
 [departures]
 radius = 300                # stops up to this many metres away
+seconds = 60                # time between two queries, at least 15
 size = 100                  # percent
 
 [slideshow]

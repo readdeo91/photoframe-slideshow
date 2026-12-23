@@ -21,10 +21,10 @@ from .config import secrets, settings
 from .weather import DIM, WHITE, ask, panel
 
 ADDRESS = "https://futar.bkk.hu/api/query/v1/ws/otp/api/where/arrivals-and-departures-for-location"
-EVERY = 30              # seconds between updates
-AGAIN = 60              # after a failure
+EVERY = settings["departures"]["seconds"]
+AGAIN = max(60, EVERY)  # after a failure
 REFUSED = 5 * 60        # while the key is not approved yet
-OLD = 5 * 60            # without news for this long, nothing is shown
+OLD = max(5 * 60, EVERY + 60)   # without news for this long, nothing is shown
 AHEAD = 90              # minutes to look ahead
 LINES, TIMES = 7, 3     # most lines shown, and departures of each
 WIDE, ROW, FOOT, EDGE = 484, 24, 16, 9

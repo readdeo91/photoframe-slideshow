@@ -1,25 +1,11 @@
 # photoframe-slideshow
 
 A full-screen photo slideshow for Linux, made to run all day on a small or old device. It
-can show a clock, a weather forecast and public transport departures over your photos.
+can show a clock, a weather forecast and public transport departures over your photos, and
+change them with hundreds of transitions.
 
 It was made for [a Samsung tablet from 2014 that runs postmarketOS](https://github.com/readdeo91/postmarketos-samsung-milletlte)
 as a photo frame.
-
-## Status
-
-This is a first version. What works and what does not:
-
-| Part | State |
-|---|---|
-| Slideshow, photo time, all widgets | working |
-| Preparing large and iPhone photos | working |
-| Transitions between photos | **not implemented yet**: the setting is there, but photos change without one |
-| Drawing with the graphics chip | not implemented yet, needed for the transitions |
-
-The transitions will come from [GL Transitions](https://gl-transitions.com). They already
-run in [the test version](https://github.com/readdeo91/postmarketos-samsung-milletlte/blob/main/docs/gpu.md)
-of this slideshow for the tablet.
 
 ## Install
 
@@ -42,6 +28,13 @@ photoframe-slideshow/photoframe-slideshow
 
 Esc, `q` or a double click closes it.
 
+For the transitions, also download the effects of [GL Transitions](https://gl-transitions.com)
+(a 4.5 MB download):
+
+```bash
+photoframe-slideshow/get-effects.sh
+```
+
 ## Settings
 
 Copy [config.example.toml](config.example.toml) to
@@ -61,8 +54,45 @@ is reported and its default is used instead.
   | `departures` | off | The next buses, trams and metros nearby, in Budapest. Needs a key |
   | `effect_name` | off | The name of the last transition |
 
-- **Transitions:** `effects` in `[transitions]` will take `"none"`, `"twelve"` (a chosen
-  set) or `"all"`. Only `"none"` works so far.
+- **Transitions:** `effects` in `[transitions]` takes `"none"` (the default), `"twelve"` (a
+  chosen set) or `"all"`. `seconds` is how long one takes. See below.
+
+### Transitions
+
+`"twelve"` and `"all"` are drawn by the graphics chip. That needs:
+
+- a desktop that uses Wayland
+- a working OpenGL ES 2 driver
+- the effects from `get-effects.sh`
+
+Without Wayland or a driver, both settings use three simple transitions instead, which the
+processor draws: `wipe`, `blinds` and `tiles`. The same happens if the chip fails while the
+slideshow runs. Without the downloaded effects, photos change with a crossfade. The
+slideshow prints which of these it uses, and why.
+
+The effects play in random order, and each one comes once before any is repeated.
+
+**Smooth on a slow chip.** The list [effects.tsv](photoframe/effects.tsv) was made by
+running every effect on the Adreno 305 of a tablet from 2014, at 1280x800:
+
+- **169 effects** are fast enough at full size.
+- **307 effects** are drawn at a half to a sixth of the width and height and then enlarged,
+  which is faster but softer. The sharp photo is blended in at the start and the end.
+- **25 effects** are not used: 21 stayed below 12 pictures per second, 2 were too much for
+  the chip and 2 need an extra picture. Two of the chosen twelve are also slower
+  than that, but stay in: `WatercolorDissolve` (9) and `InkBleed` (just under 12).
+
+On a faster chip you can change the number behind an effect to 1 to draw it at full size.
+
+### More than one setup
+
+`PHOTOFRAME_CONFIG` names another settings file, for example to have a demo next to the
+everyday setup. The private `.env` is read from the folder of that file. Only one slideshow
+runs at a time.
+
+```bash
+PHOTOFRAME_CONFIG=~/.config/photoframe-slideshow/demo.toml photoframe-slideshow/photoframe-slideshow
+```
 
 ### Key for the departures
 
@@ -81,7 +111,8 @@ photo is removed too.
 ## Privacy
 
 - **Weather:** the place you set is sent to Open-Meteo every 30 minutes.
-- **Departures:** your place and key are sent to BKK every 30 seconds.
+- **Departures:** your place and key are sent to BKK once a minute, or as often as `seconds` in
+  `[departures]` says.
 - With both off, nothing is sent anywhere.
 
 ## Development
@@ -92,6 +123,8 @@ python3 -m unittest
 
 ## Credits and license
 
+- Transitions: [GL Transitions](https://gl-transitions.com) by many authors. They are
+  downloaded, not part of this repository, and each file names its author and license
 - Weather data by [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0, free for private use)
 - Departures: data source [BKK Zrt.](https://opendata.bkk.hu), CC BY 4.0
 - The large clock and the weekdays follow the look of the KDE widgets

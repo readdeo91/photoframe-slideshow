@@ -10,3 +10,6 @@ __pycache__/
 *~
 .idea/
 .vscode/
+# Downloaded by get-effects.sh
+/effects/
+/effects.*/
