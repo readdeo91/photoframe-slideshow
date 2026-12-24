@@ -160,8 +160,9 @@ def prepare(photo):
 
 def compare(failed):
     """One look at both folders. Returns whether photos were still being copied."""
+    # Skips hidden files, and $RECYCLE.BIN that Windows leaves on some drives
     photos = {name for name in files_in(INPUT)
-              if name.lower().endswith(KINDS) and not any(part[0] == "." for part in name.split(os.sep))}
+              if name.lower().endswith(KINDS) and not any(part[0] in ".$" for part in name.split(os.sep))}
     if not photos:
         return False    # missing or empty by mistake: keep what is there
     made = files_in(OUTPUT) if os.path.isdir(OUTPUT) else set()
