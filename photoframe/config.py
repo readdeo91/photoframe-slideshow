@@ -13,9 +13,10 @@ PATH = os.path.expanduser(os.environ.get("PHOTOFRAME_CONFIG") or "~/.config/phot
 DEFAULTS = {
     "photos": {"folder": "~/Pictures", "minutes": 5.0, "input_folder": "", "max_size": 1920, "quality": 100},
     "transitions": {"effects": "none", "seconds": 2.0},
-    "widgets": {"clock": True, "weekdays": True, "photo_date": True, "weather": False, "departures": False,
-                "effect_name": False},
+    "widgets": {"clock": True, "weekdays": True, "photo_date": True, "photo_place": False, "weather": False,
+                "departures": False, "effect_name": False},
     "clock": {"style": "large", "size": 67},
+    "photo_place": {"language": "en", "file": "~/.local/share/photoframe-localities.db"},
     "weather": {"place": "", "size": 72},
     "departures": {"radius": 300, "seconds": 60, "size": 100},
     "slideshow": {"reopen_hours": 12.0},

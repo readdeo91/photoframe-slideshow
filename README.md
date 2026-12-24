@@ -50,6 +50,7 @@ is reported and its default is used instead.
   | `clock` | on | Day, date and time, large at the top or small in the corner |
   | `weekdays` | on | The days of the week, with today marked |
   | `photo_date` | on | When the photo was taken |
+  | `photo_place` | off | The town where the photo was taken. Needs a file, see below |
   | `weather` | off | The rest of today by the hour, and 7 days. Needs a `place` in `[weather]` |
   | `departures` | off | The next buses, trams and metros nearby, in Budapest. Needs a key |
   | `effect_name` | off | The name of the last transition |
@@ -101,6 +102,29 @@ PHOTOFRAME_CONFIG=~/.config/photoframe-slideshow/demo.toml photoframe-slideshow/
 2. Copy [.env.example](.env.example) to `~/.config/photoframe-slideshow/.env` and fill in
    the key and the place. Keep this file private.
 
+### Town where the photo was taken
+
+`photo_place` shows the town next to the date, like "Taken 28 November 2026 · Vienna". It
+works for photos with a GPS position and looks the town up on the device, without the
+internet. The file with the towns is not part of this repository. Make it from a PostgreSQL
+export of OpenStreetMap localities; [make-localities.py](make-localities.py) says which
+columns it needs:
+
+```bash
+./make-localities.py osm_locality.sql ~/.local/share/photoframe-localities.db
+```
+
+Then set `photo_place = true` in `[widgets]`. `language` in `[photo_place]` is a code like
+`"hu"` or `"de"`. A town without a name in that language is shown in English, and without an
+English name as it is called there.
+
+- **Finding the town:** inside the outline of a town, that one is used. Many have no outline
+  in OpenStreetMap; then it is the nearest centre, where a big city reaches further than a
+  village. Far from all of them, nothing is shown.
+- **Prepared photos** keep the OpenStreetMap number of the town, not the exact position.
+  Photos prepared earlier get it the next time the slideshow opens, if their original is
+  still in `input_folder`. For HEIC, HEIF and AVIF photos, delete the prepared one instead.
+
 ### Large and iPhone photos
 
 Set `input_folder` in `[photos]` and put them there. Each time the slideshow opens, it
@@ -113,7 +137,8 @@ photo is removed too.
 - **Weather:** the place you set is sent to Open-Meteo every 30 minutes.
 - **Departures:** your place and key are sent to BKK once a minute, or as often as `seconds` in
   `[departures]` says.
-- With both off, nothing is sent anywhere.
+- **Town of a photo:** looked up on the device, nothing is sent.
+- With weather and departures off, nothing is sent anywhere.
 
 ## Development
 
@@ -126,6 +151,7 @@ python3 -m unittest
 - Transitions: [GL Transitions](https://gl-transitions.com) by many authors. They are
   downloaded, not part of this repository, and each file names its author and license
 - Weather data by [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0, free for private use)
+- Towns: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0
 - Departures: data source [BKK Zrt.](https://opendata.bkk.hu), CC BY 4.0
 - The large clock and the weekdays follow the look of the KDE widgets
   [Modern Clock](https://github.com/prayag2/kde_modernclock) by Prayag Jain and Petik by

@@ -16,6 +16,7 @@ from gi.repository import Gdk, GLib, Pango, PangoCairo
 from . import clock
 from .config import settings, tell
 from .departures import Departures
+from .places import place_taken
 from .weather import Weather
 
 CLOSED, PLANNED, NO_PHOTO, NO_CHIP = 10, 11, 12, 13     # exit codes
@@ -66,7 +67,7 @@ class Photo:
         width, height = show.size
         with Image.open(path) as image:
             exif = image.getexif()
-            taken = date_taken(exif)
+            label = label_of(exif)
             box = (height, width) if exif.get(0x0112, 1) >= 5 else (width, height)
             image.draft("RGB", box)     # JPG: decode only as large as needed
             ratio = min(box[0] / image.width, box[1] / image.height)
@@ -78,8 +79,16 @@ class Photo:
         canvas = Image.new("RGBA", (width, height), "black")
         canvas.alpha_composite(image, ((width - image.width) // 2, (height - image.height) // 2))
         self.picture = show.from_image(canvas)
-        self.label = (show.from_surface(text([(f"Taken {taken}", 20)]))
-                      if taken and WIDGETS["photo_date"] else None)
+        self.label = show.from_surface(text([(label, 20)])) if label else None
+
+
+def label_of(exif):
+    """When and where the photo was taken, as far as it is known and wanted."""
+    taken = WIDGETS["photo_date"] and date_taken(exif)
+    place = WIDGETS["photo_place"] and place_taken(exif)
+    if place and len(place) > 40:
+        place = place[:39] + "…"
+    return " · ".join(part for part in (taken and f"Taken {taken}", place) if part)
 
 
 def date_taken(exif):

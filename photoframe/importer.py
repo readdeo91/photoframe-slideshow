@@ -21,6 +21,7 @@ import time
 
 from PIL import Image, ImageCms, ImageOps
 
+from . import places
 from .config import settings
 
 INPUT = os.path.expanduser(settings["photos"]["input_folder"])
@@ -92,16 +93,59 @@ def as_jpg(source):
         image = to_srgb(image, profile)
         image.getexif()[0x0112] = exif.get(0x0112, 1)
         image = ImageOps.exif_transpose(image)
-    # Of the photo's details keep only the date it was taken, which the slideshow shows
+    data = io.BytesIO()
+    image.save(data, "JPEG", quality=QUALITY, optimize=True, exif=to_keep(exif))
+    if small and data.tell() >= os.path.getsize(source):
+        return None
+    return data.getbuffer()
+
+
+def to_keep(exif):
+    """Of a photo's details only what the slideshow shows: the date, and the town but not the position."""
     kept, details = Image.Exif(), exif.get_ifd(0x8769)
     for tag in (0x9003, 0x9004):
         if details.get(tag):
             kept.get_ifd(0x8769)[tag] = details[tag]
-    data = io.BytesIO()
-    image.save(data, "JPEG", quality=QUALITY, optimize=True, exif=kept)
-    if small and data.tell() >= os.path.getsize(source):
-        return None
-    return data.getbuffer()
+    where = places.position(exif) if places.ON else None
+    town = where and places.locate(*where)
+    if town:
+        places.write(kept, town)
+    return kept
+
+
+def with_details(data, exif):
+    """The same JPG with other details. The picture itself is not compressed again."""
+    out, at = [data[:2]], 2
+    new = exif.tobytes()
+    new = b"\xff\xe1" + (len(new) + 2).to_bytes(2) + new
+    while data[at] == 0xFF and 0xE0 <= data[at + 1] <= 0xEF:       # the blocks before the picture
+        end = at + 2 + int.from_bytes(data[at + 2:at + 4])
+        if data[at + 1] != 0xE0 and new:        # after the first block, if that is JFIF's
+            out.append(new)
+            new = b""
+        if not (data[at + 1] == 0xE1 and data[at + 4:at + 10] == b"Exif\0\0"):
+            out.append(data[at:end])
+        at = end
+    return b"".join([*out, new, data[at:]])
+
+
+def add_town(photo, name):
+    """Adds the town to a photo that was prepared without it. Returns whether it did."""
+    if not places.ON or photo.lower().endswith(PHONE) or not name.endswith(".jpg"):
+        return False
+    target = os.path.join(OUTPUT, name)
+    with Image.open(target) as image:
+        if image.format != "JPEG" or image.getexif().get_ifd(places.GPS):
+            return False        # has the town, or is the original, which has its position
+    with Image.open(os.path.join(INPUT, photo)) as image:
+        exif = image.getexif()
+        details = to_keep(exif) if places.position(exif) else None
+    if details is None or not details.get_ifd(places.GPS):     # details can look empty
+        return False
+    with open(target, "rb") as file:
+        data = file.read()
+    store(target, lambda file: file.write(with_details(data, details)))
+    return True
 
 
 def from_phone(source, folder):
@@ -131,8 +175,7 @@ def prepare(photo):
     keep = data is None
     name = photo if keep or photo.endswith(".jpg") else photo + ".jpg"
     target = os.path.join(OUTPUT, name)
-    folder, base = os.path.split(target)
-    os.makedirs(folder, exist_ok=True)
+    os.makedirs(os.path.dirname(target), exist_ok=True)
     if keep and not os.path.islink(source):
         try:
             os.link(source, target)     # a second name for the same data, nothing is copied
@@ -140,15 +183,20 @@ def prepare(photo):
         except OSError as problem:
             if problem.errno not in (errno.EXDEV, errno.EPERM, errno.EMLINK, errno.EOPNOTSUPP):
                 raise
-    # Hidden until complete, so neither the slideshow nor a power cut finds half a photo
+    if keep:
+        with open(source, "rb") as original:
+            store(target, lambda file: shutil.copyfileobj(original, file))
+    else:
+        store(target, lambda file: file.write(data))
+
+
+def store(target, fill):
+    """Hidden until complete, so neither the slideshow nor a power cut finds half a photo."""
+    folder, base = os.path.split(target)
     partly = os.path.join(folder, f".{base}.part")
     try:
         with open(partly, "wb") as file:
-            if keep:
-                with open(source, "rb") as original:
-                    shutil.copyfileobj(original, file)
-            else:
-                file.write(data)
+            fill(file)
             file.flush()
             os.fsync(file.fileno())
         os.replace(partly, target)
@@ -166,11 +214,13 @@ def compare(failed):
     if not photos:
         return False    # missing or empty by mistake: keep what is there
     made = files_in(OUTPUT) if os.path.isdir(OUTPUT) else set()
-    removed, added, copying = remove_old(photos, made), 0, False
+    removed, added, towns, copying = remove_old(photos, made), 0, 0, False
     for photo in sorted(photos - failed):
-        if made.intersection(results(photo)):
-            continue
         try:
+            there = made.intersection(results(photo))
+            if there:
+                towns += add_town(photo, there.pop())
+                continue
             if 0 <= time.time() - os.path.getmtime(os.path.join(INPUT, photo)) < STILL_COPYING:
                 copying = True
                 continue
@@ -185,6 +235,8 @@ def compare(failed):
                 break
     if added or removed:
         say(f"{added} added, {removed} removed")
+    if towns:
+        say(f"the town was added to {towns} photos")
     return copying
 
 

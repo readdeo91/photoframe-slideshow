@@ -17,6 +17,7 @@ seconds = 2                 # how long a transition takes
 clock = true                # day, date and time
 weekdays = true             # the row of days, with today marked
 photo_date = true           # when the photo was taken
+photo_place = false         # town where it was taken, needs the file below
 weather = false             # forecast, needs a place below
 departures = false          # public transport in Budapest, needs a key in .env
 effect_name = false         # name of the last transition
@@ -24,6 +25,10 @@ effect_name = false         # name of the last transition
 [clock]
 style = "large"             # "large" at the top, or "corner" at the bottom right
 size = 67                   # size of the large clock and the weekdays, in percent
+
+[photo_place]
+language = "en"             # "hu" shows Hungarian names, else English, else local ones
+file = "~/.local/share/photoframe-localities.db"    # see README
 
 [weather]
 place = ""                  # a town like "Budapest", or "latitude,longitude"
